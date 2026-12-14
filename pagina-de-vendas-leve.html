@@ -1177,5 +1177,51 @@
     io.observe(target);
   })();
 </script>
+
+<script>
+  // Rastreio de origem (instalado em 14/12/2026): repassa utm_source aos
+  // botoes de checkout como sck/utm_source da Hotmart (padrao: landing) e,
+  // se o GA4 estiver configurado, registra o clique nos botoes de compra.
+  // Para ativar o GA4, preencher GA4_MEASUREMENT_ID com o ID (G-XXXX).
+  (function () {
+    var GA4_MEASUREMENT_ID = 'G-PRWN4MYSMS';
+    if (GA4_MEASUREMENT_ID) {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA4_MEASUREMENT_ID;
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', GA4_MEASUREMENT_ID);
+    }
+    var origem = 'landing';
+    try {
+      var utm = new URLSearchParams(window.location.search).get('utm_source');
+      if (utm) {
+        utm = utm.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+        if (utm) origem = utm;
+      }
+    } catch (e) {}
+    var botoes = document.querySelectorAll('a[href^="https://pay.hotmart.com/M108864751W"]');
+    botoes.forEach(function (a) {
+      try {
+        var u = new URL(a.href);
+        u.searchParams.set('sck', origem);
+        u.searchParams.set('utm_source', origem);
+        a.href = u.toString();
+      } catch (e) {}
+      a.addEventListener('click', function () {
+        if (window.gtag) {
+          window.gtag('event', 'clique_checkout', {
+            origem: origem,
+            event_category: 'compra',
+            event_label: origem
+          });
+        }
+      });
+    });
+  })();
+</script>
 </body>
 </html>
